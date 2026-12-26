@@ -13,8 +13,8 @@ window.KAZEBILL_CONFIG = {
 
   // 価格・決済設定（Stripe Payment Link や BOOTH 商品ページURLに差し替えてください）
   pricing: {
-    proLifetimePrice: 4980,       // 買い切り価格（円）
-    proOriginalPrice: 9800,       // 定価表示（割引訴求用）
+    proLifetimePrice: 2980,       // 買い切り価格（円・BOOTH先行特別価格）
+    proOriginalPrice: 4980,       // 定価表示（割引訴求用）
     proMonthlyPrice: 980,         // 月額プラン表示用（参考）
     currency: "¥",
     // ▼ ここをあなたの Stripe Payment Link / BOOTH / Gumroad のURLに書き換えるだけで即販売開始できます
@@ -34,8 +34,8 @@ window.KAZEBILL_CONFIG = {
 
   // ライセンスキー検証用ソルト（公開前に任意の文字列に変更すると、あなた専用のキー体系になります）
   // ※ admin-keygen.html と同じ値が参照されます
-  licenseSecretSalt: "KAZEBILL-2026-PRO-SALT-X9A2",
+  licenseSecretSalt: "KZBL-2026-BTH-PROD-8F4K9M",
 
   // デモ体験用の公開テストキー（販売開始時は空文字 "" に変更してください）
-  demoUnlockKey: "KAZE-DEMO-2026-PRO1",
+  demoUnlockKey: "",
 };
