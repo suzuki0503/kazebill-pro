@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KazeBill Pro — インボイス請求書＆フリーランス経営コックピット</title>
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a href="index.html" class="sidebar-brand" title="トップページへ戻る">
+        <div class="brand-mark">K</div>
+        <div class="brand-text">
+          <strong>KazeBill Pro</strong>
+          <span>Invoice &amp; Tax Cockpit</span>
+        </div>
+      </a>
+
+      <div class="nav-section-label">メインメニュー</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-item-left"><span>📊</span> ダッシュボード</span>
+        </button>
+        <button class="nav-item" data-view="editor">
+          <span class="nav-item-left"><span>✍️</span> 書類作成・PDF出力</span>
+        </button>
+        <button class="nav-item" data-view="documents">
+          <span class="nav-item-left"><span>📄</span> 書類一覧・管理</span>
+          <span class="nav-count" id="nav-doc-count">0</span>
+        </button>
+        <button class="nav-item" data-view="clients">
+          <span class="nav-item-left"><span>🏢</span> 取引先マスタ</span>
+          <span class="nav-count" id="nav-client-count">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-section-label">経営・確定申告</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-view="tax">
+          <span class="nav-item-left"><span>🧮</span> 手取り＆納税予測</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-item-left"><span>⚙️</span> 自社情報・電子印鑑</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="plan-box" id="sidebar-plan-box">
+          <div class="plan-box-head">
+            <span class="badge badge-free" id="plan-badge">FREE PLAN</span>
+            <span style="font-size:11px; color:#94a3b8;" id="plan-usage">0 / 3件</span>
+          </div>
+          <p id="plan-box-desc">無制限作成・電子印鑑・Proテンプレ・確定申告CSVを買い切りで解除。</p>
+          <button class="btn btn-accent btn-sm" style="width:100%;" id="btn-open-upgrade">
+            Pro にアップグレード
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="topbar-heading">ダッシュボード</h1>
+          <p id="topbar-sub">売上・未回収・納税積立の状況をひと目で把握</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary btn-sm" id="btn-top-csv">📥 確定申告CSV</button>
+          <button class="btn btn-primary btn-sm" id="btn-top-new-doc">＋ 新規書類を作成</button>
+        </div>
+      </header>
+
+      <div class="view-container">
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section id="view-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label"><span>確定売上（入金済＋送付済）</span><span>💰</span></div>
+              <div class="kpi-value" id="kpi-total-revenue">¥0</div>
+              <div class="kpi-sub" id="kpi-goal-sub">年間目標達成率 0%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label"><span>未回収（入金待ち・遅延）</span><span>⏳</span></div>
+              <div class="kpi-value" style="color:var(--warning);" id="kpi-unpaid">¥0</div>
+              <div class="kpi-sub" id="kpi-unpaid-sub">未入金 0件</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label"><span>毎月の納税積立目安</span><span>🏛️</span></div>
+              <div class="kpi-value" style="color:var(--brand-accent);" id="kpi-tax-reserve">¥0</div>
+              <div class="kpi-sub">所得税・住民税・消費税の積立推奨額</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label"><span>見積書パイプライン</span><span>📈</span></div>
+              <div class="kpi-value" style="color:var(--brand-primary);" id="kpi-estimate-total">¥0</div>
+              <div class="kpi-sub" id="kpi-estimate-sub">進行中の見積 0件</div>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>最近の書類・入金ステータス</h2>
+                <button class="btn btn-ghost btn-sm" data-goto="documents">すべて見る →</button>
+              </div>
+              <div class="data-table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>番号 / 件名</th>
+                      <th>取引先</th>
+                      <th>期限</th>
+                      <th>状態</th>
+                      <th class="text-right">金額</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-recent-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>年間売上目標の進捗</h2>
+                <span class="badge badge-paid" id="dash-goal-pct">0%</span>
+              </div>
+              <div style="margin-bottom:18px;">
+                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+                  <span class="text-muted">現在の請求累計</span>
+                  <strong class="mono" id="dash-goal-ratio">¥0 / ¥8,000,000</strong>
+                </div>
+                <div style="height:12px; background:var(--bg-subtle); border-radius:999px; overflow:hidden;">
+                  <div id="dash-goal-bar" style="height:100%; width:0%; background:linear-gradient(90deg,#0f766e,#14b8a6); transition:width 0.4s;"></div>
+                </div>
+              </div>
+
+              <div class="panel-head" style="margin-top:22px; margin-bottom:10px;">
+                <h2>クイックアクション</h2>
+              </div>
+              <div style="display:grid; gap:8px;">
+                <button class="btn btn-secondary" style="justify-content:flex-start;" id="qa-new-invoice">🧾 インボイス請求書を新規作成</button>
+                <button class="btn btn-secondary" style="justify-content:flex-start;" id="qa-new-estimate">📋 案件の見積書を作成</button>
+                <button class="btn btn-secondary" style="justify-content:flex-start;" data-goto="tax">🧮 今の手取りと納税積立をシミュレーション</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: DOCUMENT EDITOR ==================== -->
+        <section id="view-editor" class="hidden">
+          <div class="editor-layout">
+            <!-- Left: Form -->
+            <div class="editor-form-card">
+              <div>
+                <div class="form-section-title">
+                  <span>1. 基本情報</span>
+                  <span class="mono" style="font-size:11.5px; color:var(--text-muted);" id="ed-mode-label">新規作成</span>
+                </div>
+                <div class="form-grid-3" style="margin-bottom:10px;">
+                  <div class="form-group">
+                    <label class="form-label">書類種別</label>
+                    <select class="form-select" id="ed-type">
+                      <option value="invoice">請求書</option>
+                      <option value="estimate">見積書</option>
+                      <option value="delivery">納品書</option>
+                      <option value="receipt">領収書</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">書類番号</label>
+                    <input type="text" class="form-input mono" id="ed-number" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">ステータス</label>
+                    <select class="form-select" id="ed-status">
+                      <option value="draft">下書き</option>
+                      <option value="sent">送付済</option>
+                      <option value="paid">入金済</option>
+                      <option value="overdue">支払遅延</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label class="form-label">件名</label>
+                  <input type="text" class="form-input" id="ed-title" placeholder="例: Webサイト制作・UI設計のご請求" />
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label">発行日</label>
+                    <input type="date" class="form-input" id="ed-issue-date" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">お支払期限 / 有効期限</label>
+                    <input type="date" class="form-input" id="ed-due-date" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="form-section-title">
+                  <span>2. 取引先（宛先）</span>
+                  <select class="form-select" id="ed-client-picker" style="width:auto; padding:3px 8px; font-size:12px;">
+                    <option value="">取引先マスタから読込...</option>
+                  </select>
+                </div>
+                <div class="form-grid-2" style="margin-bottom:10px;">
+                  <div class="form-group">
+                    <label class="form-label">取引先名</label>
+                    <input type="text" class="form-input" id="ed-client-name" placeholder="株式会社〇〇" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">敬称</label>
+                    <select class="form-select" id="ed-client-honorific">
+                      <option value="御中">御中</option>
+                      <option value="様">様</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">部署・担当者名（任意）</label>
+                  <input type="text" class="form-input" id="ed-client-dept" placeholder="例: 開発部 佐藤様" />
+                </div>
+              </div>
+
+              <div>
+                <div class="form-section-title">
+                  <span>3. 明細（10% / 8%軽減税率・非課税対応）</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-add-item">＋ 行を追加</button>
+                </div>
+                <div style="display:grid; grid-template-columns:2.2fr 0.7fr 0.8fr 1.1fr 0.9fr 30px; gap:6px; font-size:11px; color:var(--text-muted); padding:0 8px 4px; font-weight:700;">
+                  <span>品目・内容</span><span>数量</span><span>単位</span><span>単価(円)</span><span>税率</span><span></span>
+                </div>
+                <div class="line-items-editor" id="ed-items-container"></div>
+              </div>
+
+              <div>
+                <div class="form-section-title"><span>4. 税務・押印オプション</span></div>
+                <div class="form-grid-2" style="margin-bottom:10px;">
+                  <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                    <input type="checkbox" id="ed-withholding" />
+                    <span>源泉徴収税を自動計算（10.21% / 20.42%）</span>
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                    <input type="checkbox" id="ed-show-stamp" />
+                    <span>電子印鑑を押印 <span class="badge badge-pro" style="font-size:10px;">PRO</span></span>
+                  </label>
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label class="form-label">消費税の端数処理</label>
+                  <select class="form-select" id="ed-rounding">
+                    <option value="floor">切り捨て（一般的）</option>
+                    <option value="round">四捨五入</option>
+                    <option value="ceil">切り上げ</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">備考</label>
+                  <textarea class="form-textarea" id="ed-notes" placeholder="振込手数料のご負担や特記事項など"></textarea>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border-subtle);">
+                <button class="btn btn-primary" style="flex:1;" id="btn-save-doc">💾 書類を保存</button>
+                <button class="btn btn-secondary" id="btn-email-from-editor">✉️ 送付メール作成</button>
+              </div>
+            </div>
+
+            <!-- Right: Live A4 Preview -->
+            <div class="preview-sticky">
+              <div class="preview-toolbar">
+                <div class="template-pills" id="template-pills">
+                  <button class="tpl-pill" data-tpl="minimal">ミニマル</button>
+                  <button class="tpl-pill" data-tpl="classic">クラシック</button>
+                  <button class="tpl-pill active" data-tpl="modern">モダン ★</button>
+                  <button class="tpl-pill" data-tpl="executive">重厚 ★</button>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-primary btn-sm" id="btn-print-pdf">🖨️ PDF保存 / 印刷</button>
+                </div>
+              </div>
+
+              <div class="paper-frame">
+                <div class="a4-sheet tpl-modern" id="a4-preview">
+                  <!-- Rendered dynamically by app.js -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: DOCUMENTS LIST ==================== -->
+        <section id="view-documents" class="hidden">
+          <div class="panel">
+            <div class="panel-head" style="flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input type="text" class="form-input" id="doc-search" placeholder="番号・件名・取引先で検索..." style="width:240px;" />
+                <select class="form-select" id="doc-filter-type" style="width:auto;">
+                  <option value="all">すべての種別</option>
+                  <option value="invoice">請求書</option>
+                  <option value="estimate">見積書</option>
+                  <option value="delivery">納品書</option>
+                  <option value="receipt">領収書</option>
+                </select>
+                <select class="form-select" id="doc-filter-status" style="width:auto;">
+                  <option value="all">すべての状態</option>
+                  <option value="draft">下書き</option>
+                  <option value="sent">送付済</option>
+                  <option value="paid">入金済</option>
+                  <option value="overdue">支払遅延</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-list-new-doc">＋ 新規書類を作成</button>
+            </div>
+
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>種別 / 番号</th>
+                    <th>取引先 / 件名</th>
+                    <th>発行日 / 期限</th>
+                    <th>ステータス</th>
+                    <th class="text-right">合計金額</th>
+                    <th class="text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="docs-list-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: CLIENTS ==================== -->
+        <section id="view-clients" class="hidden">
+          <div class="dash-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>登録済み取引先</h2>
+              </div>
+              <div class="data-table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>取引先名</th>
+                      <th>担当者 / メール</th>
+                      <th>支払条件</th>
+                      <th class="text-right">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="clients-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2 id="client-form-title">取引先を追加</h2>
+              </div>
+              <form id="client-form" style="display:flex; flex-direction:column; gap:12px;">
+                <input type="hidden" id="cli-id" />
+                <div class="form-group">
+                  <label class="form-label">会社名・屋号 *</label>
+                  <input type="text" class="form-input" id="cli-name" required placeholder="株式会社サンプル" />
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label">部署</label>
+                    <input type="text" class="form-input" id="cli-dept" placeholder="開発部" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">敬称</label>
+                    <select class="form-select" id="cli-honorific">
+                      <option value="御中">御中</option>
+                      <option value="様">様</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label">担当者名</label>
+                    <input type="text" class="form-input" id="cli-contact" placeholder="佐藤 健一" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">メールアドレス</label>
+                    <input type="email" class="form-input" id="cli-email" placeholder="contact@example.com" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">支払条件メモ</label>
+                  <input type="text" class="form-input" id="cli-terms" placeholder="月末締め翌月末払い" />
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button type="submit" class="btn btn-primary" style="flex:1;">取引先を保存</button>
+                  <button type="button" class="btn btn-secondary" id="btn-cli-reset">クリア</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 5: TAX & TAKE-HOME SIMULATOR ==================== -->
+        <section id="view-tax" class="hidden">
+          <div class="sim-layout">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>フリーランス手取り＆納税積立シミュレーター</h2>
+              </div>
+              <p style="font-size:13px; color:var(--text-secondary); margin-top:-6px; margin-bottom:18px;">
+                「売上が増えても結局いくら手元に残るのか？」「毎月いくら税金用に別口座へ移すべきか？」を即座に試算します。
+              </p>
+
+              <div style="display:flex; flex-direction:column; gap:14px;">
+                <div class="form-group">
+                  <label class="form-label">
+                    <span>年間売上見込み（税抜・円）</span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-sync-revenue" style="padding:2px 8px;">請求書累計を反映</button>
+                  </label>
+                  <input type="number" class="form-input mono" id="sim-revenue" step="100000" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">年間経費見込み（円）</label>
+                  <input type="number" class="form-input mono" id="sim-expenses" step="50000" />
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label">青色申告特別控除</label>
+                    <select class="form-select" id="sim-blue">
+                      <option value="650000">65万円（電子申告）</option>
+                      <option value="550000">55万円（複式簿記）</option>
+                      <option value="100000">10万円（簡易簿記）</option>
+                      <option value="0">0円（白色申告）</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">小規模企業共済・iDeCo等</label>
+                    <input type="number" class="form-input mono" id="sim-other-ded" step="10000" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">インボイス・消費税区分</label>
+                  <select class="form-select" id="sim-invoice-mode">
+                    <option value="exempt">免税事業者（消費税なし）</option>
+                    <option value="two_tenths">インボイス 2割特例（売上税額の20%）</option>
+                    <option value="simplified_50">簡易課税（サービス業・みなし仕入50%）</option>
+                    <option value="standard">本則課税（売上税額 − 経費仕入税額）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>試算結果（年間・月間キャッシュフロー）</h2>
+                <span class="badge badge-paid" id="sim-takehome-rate">手取り率 0%</span>
+              </div>
+
+              <div class="kpi-grid" style="grid-template-columns:1fr 1fr; margin-bottom:14px;">
+                <div class="kpi-card" style="background:var(--brand-primary-soft); border-color:var(--brand-primary-border);">
+                  <div class="kpi-label"><span>本当に使える月間手取り</span></div>
+                  <div class="kpi-value" style="color:var(--brand-primary);" id="sim-monthly-net">¥0</div>
+                  <div class="kpi-sub">年間手取り: <strong class="mono" id="sim-annual-net">¥0</strong></div>
+                </div>
+                <div class="kpi-card" style="background:var(--brand-accent-soft); border-color:#c7d2fe;">
+                  <div class="kpi-label"><span>毎月避けるべき納税積立</span></div>
+                  <div class="kpi-value" style="color:var(--brand-accent);" id="sim-monthly-reserve">¥0</div>
+                  <div class="kpi-sub">年間税金合計: <strong class="mono" id="sim-annual-tax">¥0</strong></div>
+                </div>
+              </div>
+
+              <div class="sim-bar-track" id="sim-bar-track"></div>
+              <div style="display:flex; gap:14px; font-size:11.5px; color:var(--text-muted); margin-bottom:14px; flex-wrap:wrap;">
+                <span>🟩 手取り</span>
+                <span>🟦 経費</span>
+                <span>🟪 税金（所得/住民/事業/消費）</span>
+                <span>🟧 国保・年金</span>
+              </div>
+
+              <div id="sim-breakdown-list"></div>
+              <p style="font-size:11.5px; color:var(--text-muted); margin-top:14px;">
+                ※ 東京都単身モデルによる概算シミュレーションです。正確な納税額は税理士またはe-Taxにてご確認ください。
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 6: SETTINGS & STAMP ==================== -->
+        <section id="view-settings" class="hidden">
+          <div class="dash-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>自社情報（請求元・インボイス設定）</h2>
+              </div>
+              <form id="profile-form" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label">屋号・会社名</label>
+                    <input type="text" class="form-input" id="prof-name" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">代表者・担当者名</label>
+                    <input type="text" class="form-input" id="prof-rep" />
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label">インボイス登録番号（T+13桁）</label>
+                    <input type="text" class="form-input mono" id="prof-invoice-no" placeholder="T1234567890123" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">年間売上目標（円）</label>
+                    <input type="number" class="form-input mono" id="prof-goal" step="100000" />
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label">郵便番号</label>
+                    <input type="text" class="form-input" id="prof-postal" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">電話番号</label>
+                    <input type="text" class="form-input" id="prof-phone" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">所在地</label>
+                  <input type="text" class="form-input" id="prof-address" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">メールアドレス</label>
+                  <input type="email" class="form-input" id="prof-email" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">振込先口座情報</label>
+                  <textarea class="form-textarea" id="prof-bank" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">自社情報を保存</button>
+              </form>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:20px;">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>電子印鑑ジェネレーター</h2>
+                  <span class="badge badge-pro">PRO機能</span>
+                </div>
+                <div style="display:flex; gap:18px; align-items:center; margin-bottom:14px;">
+                  <img id="settings-stamp-preview" alt="電子印鑑プレビュー" style="width:92px; height:92px; border:1px dashed var(--border-strong); border-radius:10px; padding:6px; background:#fff;" />
+                  <div style="flex:1; display:flex; flex-direction:column; gap:10px;">
+                    <div class="form-group">
+                      <label class="form-label">印影の文字（屋号・氏名など）</label>
+                      <input type="text" class="form-input" id="prof-stamp-text" placeholder="例: カゼビル制作之印" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">印鑑スタイル</label>
+                      <select class="form-select" id="prof-stamp-style">
+                        <option value="square">角印（社印・屋号用）</option>
+                        <option value="round">丸印（個人・代表印用）</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-save-stamp" style="width:100%;">印鑑設定を保存して反映</button>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>データバックアップ＆エクスポート</h2>
+                </div>
+                <p style="font-size:12.5px; color:var(--text-secondary); margin-top:0;">
+                  すべてのデータはお使いのブラウザ内に安全に保存されています（外部サーバー送信ゼロ）。定期的なバックアップをおすすめします。
+                </p>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json">💾 全データをJSONバックアップ</button>
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    📂 JSONバックアップから復元
+                    <input type="file" id="input-import-json" accept="application/json" style="display:none;" />
+                  </label>
+                  <button type="button" class="btn btn-danger btn-sm" id="btn-reset-demo">🔄 デモデータに初期化</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: UPGRADE TO PRO ==================== -->
+  <div class="modal-backdrop" id="modal-upgrade">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">✨ KazeBill Pro にアップグレード</h3>
+        <button class="modal-close" data-close-modal="modal-upgrade">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--brand-primary-soft); border:1px solid var(--brand-primary-border); border-radius:12px; padding:16px; margin-bottom:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <strong style="font-size:15px; color:var(--brand-primary);">買い切りライセンス（月額なし・永続利用）</strong>
+            <div>
+              <span style="text-decoration:line-through; color:var(--text-muted); font-size:13px;" id="up-orig-price">¥9,800</span>
+              <strong class="mono" style="font-size:24px; color:var(--text-primary); margin-left:6px;" id="up-price">¥4,980</strong>
+            </div>
+          </div>
+          <ul style="margin:10px 0 0; padding-left:18px; font-size:13px; color:var(--text-secondary); line-height:1.7;">
+            <li>書類の作成・保存件数が<strong>無制限</strong>（無料版は3件まで）</li>
+            <li><strong>電子印鑑（角印・丸印）</strong>の自動生成＆書類へのワンクリック押印</li>
+            <li>プロ仕様のデザインテンプレート（<strong>モダン・重厚エグゼクティブ</strong>）解放</li>
+            <li>freee / マネーフォワード連携にも使える<strong>確定申告用CSVエクスポート</strong></li>
+            <li>PDFフッターのクレジット透かしを完全削除</li>
+          </ul>
+        </div>
+
+        <a href="#" target="_blank" rel="noopener" class="btn btn-accent btn-lg" style="width:100%; margin-bottom:18px;" id="btn-checkout-link">
+          クレジットカード / オンライン決済で購入する →
+        </a>
+
+        <div style="border-top:1px solid var(--border-subtle); padding-top:16px;">
+          <label class="form-label" style="margin-bottom:6px;">すでにライセンスキーをお持ちの方</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" class="form-input mono" id="input-license-key" placeholder="KAZE-XXXX-XXXX-XXXX" />
+            <button class="btn btn-primary" id="btn-activate-key">認証</button>
+          </div>
+          <div id="demo-key-hint" style="margin-top:8px; font-size:12px; color:var(--text-muted);"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EMAIL GENERATOR ==================== -->
+  <div class="modal-backdrop" id="modal-email">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">✉️ 送付・催促メール自動生成</h3>
+        <button class="modal-close" data-close-modal="modal-email">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-group">
+          <label class="form-label">メールの種類・トーン</label>
+          <select class="form-select" id="email-tone">
+            <option value="send">標準の書類送付メール（丁寧）</option>
+            <option value="remind_soft">入金確認のお願い（やわらかい催促）</option>
+            <option value="remind_firm">支払期限超過のご連絡（丁寧かつ明確）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">件名</label>
+          <input type="text" class="form-input" id="email-subject" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">本文</label>
+          <textarea class="form-textarea" id="email-body" rows="11"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="modal-email">閉じる</button>
+        <button class="btn btn-primary" id="btn-copy-email">📋 件名と本文をコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts (classic script loading for 100% file:// and web compatibility) -->
+  <script src="config.js"></script>
+  <script src="js/tax-engine.js"></script>
+  <script src="js/stamp-generator.js"></script>
+  <script src="js/license.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
